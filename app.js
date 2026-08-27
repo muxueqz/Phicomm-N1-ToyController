@@ -1,12 +1,17 @@
 const statusBox = document.getElementById('status');
 const timers = new WeakMap();
+const ipStorageKey = 'n1-ip';
+
+function currentIp() { return document.getElementById('ip').value.trim(); }
 
 async function key(keycode, longclick = false) {
+  const ip = currentIp();
+  if (!ip) { statusBox.textContent = '请先设置 N1 IP'; return; }
   statusBox.textContent = '发送中…';
   try {
     const response = await fetch('/api/key', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({keycode, longclick})
+      body: JSON.stringify({keycode, longclick, ip})
     });
     const result = await response.json();
     statusBox.textContent = result.ok ? '已发送 · N1: ' + document.getElementById('ip').value : '失败：' + (result.error || response.status);
@@ -30,10 +35,10 @@ document.querySelectorAll('[data-key]').forEach(bind);
 document.getElementById('test').addEventListener('click', () => key(23));
 
 async function saveIp() {
-  const ip = document.getElementById('ip').value.trim();
-  const response = await fetch('/api/config', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ip})});
-  const result = await response.json();
-  statusBox.textContent = result.ok ? 'IP 已保存：' + ip : '保存失败：' + result.error;
+  const ip = currentIp();
+  if (!/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(ip)) { statusBox.textContent = '保存失败：invalid IPv4 address'; return; }
+  localStorage.setItem(ipStorageKey, ip);
+  statusBox.textContent = 'IP 已保存：' + ip;
 }
 document.getElementById('save-ip').addEventListener('click', saveIp);
 
@@ -51,6 +56,6 @@ async function scan() {
 }
 document.getElementById('scan').addEventListener('click', scan);
 
-fetch('/api/config').then(response => response.json()).then(result => {
-  document.getElementById('ip').value = result.ip || ''; statusBox.textContent = 'N1: ' + (result.ip || '未设置');
-}).catch(error => { statusBox.textContent = '读取配置失败：' + error.message; });
+const savedIp = localStorage.getItem(ipStorageKey) || '';
+document.getElementById('ip').value = savedIp;
+statusBox.textContent = 'N1: ' + (savedIp || '未设置');
