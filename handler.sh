@@ -69,6 +69,10 @@ case "$method $path" in
   html=$(cat "$script_dir/index.html")
   respond '200 OK' 'text/html; charset=utf-8' "$html"
   ;;
+'GET /app.js')
+  js=$(cat "$script_dir/app.js")
+  respond '200 OK' 'application/javascript; charset=utf-8' "$js"
+  ;;
 'GET /health') json '200 OK' '{"ok":true}' ;;
 'GET /api/config')
   load_config
