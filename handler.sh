@@ -30,7 +30,7 @@ send_n1() {
 }
 local_ip() { ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n1; }
 scan_n1() {
-  local scan_ip prefix result found pids host candidate pid
+  local scan_ip prefix result found pids host candidate pid batch
   scan_ip=$(local_ip)
   if ! valid_ipv4 "${scan_ip:-}" || [ "${scan_ip#127.}" != "$scan_ip" ]; then
     json '500 Internal Server Error' '{"ok":false,"error":"无法获取手机 Wi-Fi IPv4 地址"}'
@@ -39,11 +39,18 @@ scan_n1() {
   prefix=${scan_ip%.*}
   result=$(mktemp)
   pids=
+  batch=0
   for host in $(seq 1 254); do
     candidate="$prefix.$host"
     ({ printf 'GET / HTTP/1.0\r\nHost: %s\r\nConnection: close\r\n\r\n' "$candidate"; } | nc -w 1 "$candidate" 8080 2>/dev/null | head -n1 | grep -q '^HTTP/' && printf '%s\n' "$candidate" >>"$result"
     ) &
     pids="$pids $!"
+    batch=$((batch + 1))
+    if [ "$batch" -eq 32 ]; then
+      for pid in $pids; do wait "$pid" 2>/dev/null || true; done
+      pids=
+      batch=0
+    fi
   done
   for pid in $pids; do wait "$pid" 2>/dev/null || true; done
   found=$(sed '/^$/d' "$result" | sed 's/.*/"&"/' | paste -sd, -)
