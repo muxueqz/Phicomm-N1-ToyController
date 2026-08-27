@@ -16,4 +16,4 @@ bash server.sh
 
 ## 与 socat 版本的差异
 
-设备上的 toybox `nc` 支持 `-L`，由 nc 保持监听并为每个连接启动一个 handler。
+服务端使用 toybox `nc -l` 接收单个连接并启动 handler，再由外层 shell 循环继续监听。
