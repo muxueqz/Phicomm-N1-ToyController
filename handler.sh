@@ -10,7 +10,9 @@ load_config() {
 valid_ipv4() { printf '%s' "$1" | grep -Eq '^[0-9]{1,3}(\.[0-9]{1,3}){3}$'; }
 respond() {
   local st=$1 ct=$2 body=$3
-  printf 'HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %s\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%s' "$st" "$ct" "${#body}" "$body"
+  local body_length
+  body_length=$(printf '%s' "$body" | wc -c)
+  printf 'HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %s\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n%s' "$st" "$ct" "$body_length" "$body"
 }
 json() { respond "$1" 'application/json; charset=utf-8' "$2"; }
 send_n1() {
