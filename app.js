@@ -46,7 +46,9 @@ async function scan() {
   statusBox.textContent = '扫描中，请稍候…';
   document.getElementById('candidates').textContent = '';
   try {
-    const response = await fetch('/api/scan'); const result = await response.json();
+    const scanIp = document.getElementById('scan-ip').value.trim();
+    const query = scanIp ? '?ip=' + encodeURIComponent(scanIp) : '';
+    const response = await fetch('/api/scan' + query); const result = await response.json();
     if (!result.ok) { statusBox.textContent = result.error; return; }
     if (!result.candidates.length) { statusBox.textContent = '未发现 8080 HTTP 服务'; return; }
     statusBox.textContent = '请选择发现的设备（本机 IP：' + result.ip + '）';
